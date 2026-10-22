@@ -35,7 +35,7 @@ p { margin: 0; color: var(--text-secondary); }
 .hero { text-align: center; padding: 55px 0 83px; }
 .hero__title { font-size: 51px; line-height: 1.15; }
 .hero__subtitle { max-width: 529px; margin: 23px auto 0; font-size: 19.5px; }
-.hero__downloads { display: flex; gap: 28px; justify-content: center; align-items: center; margin-top: 55px; flex-wrap: wrap; }
+.hero__downloads { display: flex; gap: 28px; justify-content: center; align-items: stretch; margin-top: 55px; flex-wrap: wrap; }
 
 .download-card { background: var(--surface); border: 1px solid var(--accent-soft); border-radius: 23px; padding: 37px; flex: 0 1 368px; min-width: 299px; margin: 0 auto; text-align: left; display: flex; flex-direction: column; gap: 11.5px; }
 .download-card__badge { align-self: flex-start; background: var(--calm-soft); color: var(--calm); font-size: 15px; font-weight: 600; padding: 5px 14px; border-radius: 999px; }
@@ -44,6 +44,20 @@ p { margin: 0; color: var(--text-secondary); }
 .download-card__button { display: inline-block; margin-top: 11.5px; background: var(--accent); color: #241C17; text-decoration: none; font-weight: 600; font-size: 17px; padding: 14px 23px; border-radius: 14px; text-align: center; border: none; }
 .download-card__button:hover { background: var(--accent-hover); }
 .download-card__meta { font-size: 15px; color: var(--text-secondary); }
+
+.download-card--recomendada { border-color: var(--accent); }
+.download-card__recomendada { visibility: hidden; font-size: 14px; color: var(--accent); font-weight: 600; }
+.download-card--recomendada .download-card__recomendada { visibility: visible; }
+.hero__sistema { margin-top: 23px; font-size: 16px; }
+
+.aviso { background: var(--surface); color: var(--text); border: 1px solid var(--accent); border-radius: 23px; padding: 32px; max-width: 460px; width: calc(100% - 32px); }
+.aviso::backdrop { background: rgba(0, 0, 0, 0.6); }
+.aviso__titulo { font-size: 22px; }
+.aviso__texto { margin-top: 14px; font-size: 16.5px; }
+.aviso__botones { display: flex; gap: 11.5px; flex-wrap: wrap; margin-top: 23px; }
+.aviso__boton { flex: 1 1 auto; font-family: var(--font-body); font-weight: 600; font-size: 16px; padding: 12px 18px; border-radius: 14px; cursor: pointer; text-align: center; text-decoration: none; border: 1px solid var(--accent-soft); background: transparent; color: var(--text); }
+.aviso__boton--principal { background: var(--accent); color: #241C17; border: none; }
+.aviso__boton--principal:hover { background: var(--accent-hover); }
 
 .footer { text-align: center; padding: 37px 0 55px; border-top: 1px solid var(--accent-soft); }
 .footer p { font-size: 15px; }
@@ -64,13 +78,24 @@ p { margin: 0; color: var(--text-secondary); }
     <h1 class="hero__title">Lee más, en menos tiempo</h1>
     <p class="hero__subtitle">reADHD convierte textos largos en resúmenes cortos y claros, pensado para personas con TDAH.</p>
 
+    <p class="hero__sistema" id="sistema-detectado">Elegí la versión para tu sistema operativo.</p>
+
     <div class="hero__downloads">
-      <div class="download-card">
+      <div class="download-card" data-sistema="windows">
         <span class="download-card__badge">App de escritorio</span>
+        <span class="download-card__recomendada">✓ Recomendada para tu computadora</span>
         <h3 class="download-card__title">Windows</h3>
         <p class="download-card__description">Corre en segundo plano. Resume el texto seleccionado en cualquier programa</p>
-        <a class="download-card__button" href="https://github.com/bendysitooo/reADHD/releases/latest/download/Instalador_reADHD_Windows.exe">Descargar para Escritorio</a>
-        <span class="download-card__meta">Windows 10/11</span>
+        <a class="download-card__button" data-sistema="windows" href="https://github.com/bendysitooo/reADHD/releases/latest/download/Instalador_reADHD_Windows.exe">Descargar para Windows</a>
+        <span class="download-card__meta">Windows 10/11 · instalador .exe</span>
+      </div>
+      <div class="download-card" data-sistema="linux">
+        <span class="download-card__badge">App de escritorio</span>
+        <span class="download-card__recomendada">✓ Recomendada para tu computadora</span>
+        <h3 class="download-card__title">Linux Mint</h3>
+        <p class="download-card__description">Corre en segundo plano. Resume el texto seleccionado en cualquier programa</p>
+        <a class="download-card__button" data-sistema="linux" href="https://github.com/bendysitooo/reADHD/releases/latest/download/Instalador_reADHD_Linux_Mint.deb">Descargar para Linux Mint</a>
+        <span class="download-card__meta">Linux Mint 22 (64 bits) · paquete .deb: doble clic para instalar</span>
       </div>
     </div>
   </section>
@@ -80,5 +105,86 @@ p { margin: 0; color: var(--text-secondary); }
   </footer>
 
 </div>
+
+<dialog class="aviso" id="aviso">
+  <h3 class="aviso__titulo" id="aviso-titulo">Este instalador no es para tu sistema</h3>
+  <p class="aviso__texto" id="aviso-texto"></p>
+  <div class="aviso__botones">
+    <a class="aviso__boton aviso__boton--principal" id="aviso-correcta" href="#">Descargar la versión correcta</a>
+    <a class="aviso__boton" id="aviso-igual" href="#">Descargar igual</a>
+    <button class="aviso__boton" id="aviso-cancelar" type="button">Cancelar</button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  var NOMBRES = { windows: "Windows", linux: "Linux" };
+
+  function detectarSistema() {
+    var plataforma = ((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "").toLowerCase();
+    var agente = (navigator.userAgent || "").toLowerCase();
+    var todo = plataforma + " " + agente;
+    if (/android|iphone|ipad|ipod/.test(todo)) return "movil";
+    if (/cros/.test(todo)) return "otro";
+    if (/win/.test(plataforma) || /windows/.test(agente)) return "windows";
+    if (/mac/.test(plataforma) || /mac os x/.test(agente)) return "mac";
+    if (/linux/.test(todo)) return "linux";
+    return "desconocido";
+  }
+
+  var sistema = detectarSistema();
+  var aviso = document.getElementById("aviso");
+  var botones = document.querySelectorAll(".download-card__button");
+  var enlaces = {};
+  botones.forEach(function (b) { enlaces[b.dataset.sistema] = b.href; });
+
+  if (NOMBRES[sistema]) {
+    document.getElementById("sistema-detectado").textContent = "Detectamos que usás " + NOMBRES[sistema] + ". Te marcamos la versión que corresponde.";
+    document.querySelector('.download-card[data-sistema="' + sistema + '"]').classList.add("download-card--recomendada");
+  } else if (sistema === "mac" || sistema === "movil" || sistema === "otro") {
+    document.getElementById("sistema-detectado").textContent = "reADHD funciona en Windows y en Linux Mint. En este dispositivo no se va a poder instalar.";
+  }
+
+  function mostrarAviso(elegido, href) {
+    var correcta = document.getElementById("aviso-correcta");
+    var texto;
+    if (NOMBRES[sistema]) {
+      texto = "Detectamos que estás en " + NOMBRES[sistema] + ", pero elegiste el instalador para " + NOMBRES[elegido] +
+              ". Ese archivo no se va a poder instalar en esta computadora.";
+      correcta.textContent = "Descargar para " + (sistema === "linux" ? "Linux Mint" : "Windows");
+      correcta.href = enlaces[sistema];
+      correcta.hidden = false;
+    } else {
+      texto = "reADHD funciona en Windows y en Linux Mint, y este dispositivo no parece ser ninguno de los dos. " +
+              "Podés descargarlo igual para instalarlo en otra computadora.";
+      correcta.hidden = true;
+    }
+    document.getElementById("aviso-texto").textContent = texto;
+    document.getElementById("aviso-igual").href = href;
+    if (typeof aviso.showModal === "function") {
+      aviso.showModal();
+    } else if (window.confirm(texto + "\n\n¿Descargar igual?")) {
+      window.location.href = href;
+    }
+  }
+
+  botones.forEach(function (b) {
+    b.addEventListener("click", function (e) {
+      var elegido = b.dataset.sistema;
+      var distinto = NOMBRES[sistema] ? sistema !== elegido : (sistema === "mac" || sistema === "movil" || sistema === "otro");
+      if (distinto) {
+        e.preventDefault();
+        mostrarAviso(elegido, b.href);
+      }
+    });
+  });
+
+  function cerrar() { if (aviso.open) aviso.close(); }
+  document.getElementById("aviso-cancelar").addEventListener("click", cerrar);
+  document.getElementById("aviso-igual").addEventListener("click", cerrar);
+  document.getElementById("aviso-correcta").addEventListener("click", cerrar);
+  aviso.addEventListener("click", function (e) { if (e.target === aviso) cerrar(); });
+})();
+</script>
 </body>
 </html>
